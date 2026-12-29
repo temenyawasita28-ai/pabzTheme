@@ -1,0 +1,58 @@
+{
+  "manifest_version": 3,
+  "name": "Pabz",
+  "version": "7.2",
+  "description": "Dark mode and color themes, configurable per site",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "alarms"
+  ],
+  "background": {
+    "service_worker": "bg.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "commands": {
+    "nyala-mati": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "Turn on/off for this site"
+    },
+    "semua": {
+      "suggested_key": {
+        "default": "Alt+Shift+D"
+      },
+      "description": "Turn on/off for all sites"
+    }
+  },
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "host_permissions": [
+    "*://*/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_start"
+    }
+  ]
+}
