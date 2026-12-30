@@ -39,16 +39,3 @@
   chrome.storage.onChanged.addListener((c, area) => { if (area === "local" && c._lic) tampil(); });
   tampil();
 }
-
-// Pemberitahuan versi baru
-fetch("https://raw.githubusercontent.com/temenyawasita28-ai/pabzTheme/main/manifest.json", { cache: "no-store" })
-  .then(r => r.json())
-  .then(({ version }) => {
-    if (version.localeCompare(chrome.runtime.getManifest().version, undefined, { numeric: true }) <= 0) return;
-    const b = document.createElement("button");
-    b.textContent = "Versi " + version + " tersedia - Update";
-    b.style.cssText = "width:100%;margin-top:6px;background:#178a55;color:#fff";
-    b.onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("update.html") });
-    document.getElementById("lisensi")?.append(b);
-  })
-  .catch(() => {});

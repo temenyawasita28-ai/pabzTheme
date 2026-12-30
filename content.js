@@ -152,37 +152,20 @@ function isiGaya() {
   if (s.hangat > 0) filter.push(`sepia(${s.hangat / 2}%)`);
   if (s.redup > 0) filter.push(`brightness(${100 - s.redup}%)`);
   const latar = gradasi() ? `pabz-latar{position:fixed!important;inset:0!important;z-index:-1!important;pointer-events:none!important;will-change:transform;display:block!important;background:linear-gradient(135deg,${ujungGradasi(s.n1)},${ujungGradasi(s.n2)})!important}` : "";
-  // 90% saja: latar jadi abu-abu gelap, bukan hitam pekat
-  const balik = "invert(0.9) hue-rotate(180deg)";
-  // kebalikan persisnya, supaya gambar dan video tetap seperti aslinya
-  const pulih = "invert(1) contrast(1.25) hue-rotate(180deg)";
+  const balik = "invert(1) hue-rotate(180deg)";
   const media = [];
-  if (pakaiBalik) { filter.unshift(balik); media.push(pulih); }
+  if (pakaiBalik) { filter.unshift(balik); media.push(balik); }
   if (s.gambar < 100) media.push(`brightness(${s.gambar}%)`);
   const gambar = (media.length ? `img,video,canvas,embed,object{filter:${media.join(" ")}!important}` : "") +
     // video sematan dibalik lagi supaya warnanya asli
-    (pakaiBalik && !bingkai ? `iframe[src*="youtube"],iframe[src*="vimeo"]{filter:${pulih}!important}html{background-color:#fff}` +
-      // tirai di belakang jendela popup: diputihkan dulu supaya setelah dibalik tetap gelap
-      ".v-modal,.el-overlay,.ant-modal-mask,.ant-drawer-mask,.modal-backdrop,.vxe-modal--wrapper.lock--view{background-color:rgba(255,255,255,.5)!important}" +
-      // lapisan loading: aslinya putih pekat, setelah dibalik jadi hitam dan menutupi data
-      ".el-dialog,.el-drawer,.vxe-modal--box,.ant-modal-content{outline:1px solid #b4b4b4!important}" +
-      ".el-loading-mask,.vxe-loading,.ant-spin-blur::after{background-color:rgba(255,255,255,.25)!important}" : "");
+    (pakaiBalik && !bingkai ? `iframe[src*="youtube"],iframe[src*="vimeo"]{filter:${balik}!important}html{background-color:#fff}` : "");
   // scrollbar tipis dan gelap (mode gelap dan warna gelap)
   const gulir = s.gulir !== false && dasarGelap() ? "*{scrollbar-width:auto!important;scrollbar-color:auto!important}" +
     "::-webkit-scrollbar{width:8px!important;height:8px!important}::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:#0d1b36!important}" +
     "::-webkit-scrollbar-thumb{background:#5d6b91!important;border-radius:8px!important;border:1px solid #0d1b36!important}" : "";
   return gulir + gambar + latar + (!bingkai && filter.length ? `html{filter:${filter.join(" ")}}` : "") + (s.css || "") + (TEMA.hasOwnProperty(s.mode) ? "[data-pabz-diam],[data-pabz-diam]::before,[data-pabz-diam]::after{transition:none!important}[data-pabz-before]::before,[data-pabz-after]::after{color:#d6d6d6!important}" : "");
 }
-// mode filter: tirai popup yang gelap ikut terbalik jadi kabut putih. Dikenali dari bentuknya, apa pun nama class-nya
-function cariTirai() {
-  for (const e of document.body.querySelectorAll("*")) {
-    if (!(e.offsetWidth >= innerWidth * 0.9 && e.offsetHeight >= innerHeight * 0.8)) continue;
-    const g = getComputedStyle(e), c = rgb(g.backgroundColor);
-    if (g.position === "fixed" && c && c.a > 0.15 && c.a < 0.95 && hsl(c).l < 0.4) ubah(e, "background-color", `rgba(255,255,255,${c.a})`);
-  }
-}
 function bersihkan() {
-  if (DarkReader.isEnabled()) DarkReader.disable();
   pengamat?.disconnect();
   lapisan.remove();
   if (pasangBawaan) { document.documentElement.removeAttribute("dark"); pasangBawaan = false; }
@@ -205,28 +188,12 @@ function pakai() {
   // mode filter: balik warna seluruh halaman, kecuali situs yang aslinya sudah gelap
   pakaiBalik = s.mode === "filter" && !sudahGelap();
   gaya.textContent = isiGaya();
-  if (pakaiBalik) {
-    cariTirai();
-    pengamat = new MutationObserver(() => {
-      jeda ||= setTimeout(() => { jeda = 0; cariTirai(); pengamat?.takeRecords(); }, 100);
-    });
-    pengamat.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
-  }
   if (!TEMA.hasOwnProperty(s.mode)) return;
   const akar = document.documentElement;
   if (temaBawaan && dasarGelap()) {
     if (!akar.hasAttribute("dark")) { akar.setAttribute("dark", ""); pasangBawaan = true; }
     if (s.mode === "gelap") return;
   }
-  // mode DARK memakai mesin Dark Reader (MIT): warna diubah lewat stylesheet, tanpa membalik halaman
-  if (s.mode === "gelap") {
-    ringkasan();
-    pengamat = new MutationObserver(() => {
-      jeda ||= setTimeout(() => { jeda = 0; ringkasan(); }, 150);
-    });
-    pengamat.observe(document.body, { childList: true, subtree: true, characterData: true });
-  }
-  if (s.mode === "gelap") return DarkReader.enable({ brightness: 100, contrast: 100, sepia: 0, darkSchemeBackgroundColor: "#1d1d26", darkSchemeTextColor: "#e6e6ee" }, { css: "html,body{background-color:#111118!important}td,th{border-color:#28282f!important}.el-range-input{background-color:transparent!important}.el-button--primary,.el-radio-button.is-active .el-radio-button__inner{color:#fff!important}", invert: [], ignoreInlineStyle: [], ignoreImageAnalysis: [] });
   if (!terangTema()) {
     const punya = [akar, document.body].some(e => rgb(getComputedStyle(e).backgroundColor)?.a > 0.5);
     if (!punya) { adaYangDigelapkan = true; ubah(akar, "background-color", latarBaru({ r: 255, g: 255, b: 255, a: 1 }).css); }
@@ -249,23 +216,6 @@ function pakai() {
     if (antrean.size) jeda ||= setTimeout(olahAntrean, 150);
   });
   pengamat.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "hidden", "open", "aria-expanded", "is-expanded"], attributeOldValue: true });
-}
-// kotak ringkasan "Deposit / Withdraw / ... / Manual deduction" di panel kerja: dikenali dari tulisannya
-function ringkasan() {
-  const jalan = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  for (let n; (n = jalan.nextNode()); ) {
-    if (!n.nodeValue.includes("Manual deduction")) continue;
-    // naik sampai wadah yang punya garis tepi: itulah kotaknya
-    for (let e = n.parentElement, i = 0; e && e !== document.body && i < 5; e = e.parentElement, i++) {
-      if (parseFloat(getComputedStyle(e).borderTopWidth) > 0 && e.textContent.includes("Deposit")) {
-        if (!asli.has(e)) {
-          ubah(e, "background-color", "#5d5d67");
-          ubah(e, "border-color", "#bcbcc4");
-        }
-        break;
-      }
-    }
-  }
 }
 const antrean = new Set();
 // untuk style, hanya perubahan warna/latar yang dihitung (posisi, lebar, animasi diabaikan)
